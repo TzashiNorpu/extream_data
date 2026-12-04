@@ -1,0 +1,24 @@
+# Java / Maven
+target/
+*.jar
+*.war
+*.class
+.mvn/timing.properties
+*.log
+
+# Node / Vue
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Generated CSV / DataGen temp
+datagen_output/
+*.csv
+*.xlsx
+*.pdf

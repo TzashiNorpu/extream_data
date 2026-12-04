@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.extream.demo.mapper.export.OrderExportMapper">
+
+    <!--
+      Pure streaming 3-table join query executed on isolated exportDataSource.
+      OceanBase 4.3.5 executes t_order_item JOIN t_order as a local Partition-Wise Join
+      via TableGroup tg_order_chain and streams rows row-by-row over TCP (fetchSize=Integer.MIN_VALUE).
+    -->
+    <select id="streamOrderDetails" resultType="com.extream.demo.dto.OrderDetailRowVO" resultSetType="FORWARD_ONLY">
+        SELECT
+            oi.item_id          AS itemId,
+            oi.order_created_at AS orderCreatedAt,
+            o.order_no          AS orderNo,
+            o.order_status      AS orderStatus,
+            o.pay_channel       AS payChannel,
+            oi.sku_code         AS skuCode,
+            oi.product_name     AS productName,
+            oi.category_name    AS categoryName,
+            oi.quantity         AS quantity,
+            oi.unit_price       AS unitPrice,
+            oi.line_amount      AS lineAmount,
+            o.total_amount      AS orderTotalAmount,
+            oi.item_status      AS itemStatus,
+            c.customer_code     AS customerCode,
+            c.customer_name     AS customerName,
+            c.phone             AS phone,
+            c.region_code       AS regionCode,
+            o.province          AS province,
+            c.vip_level         AS vipLevel
+        FROM t_order_item oi
+        INNER JOIN t_order o ON oi.order_created_at = o.created_at AND oi.order_id = o.order_id
+        INNER JOIN t_customer c ON oi.customer_id = c.customer_id
+        <where>
+            <if test="q.startTime != null">
+                AND oi.order_created_at &gt;= #{q.startTime}
+            </if>
+            <if test="q.endTime != null">
+                AND oi.order_created_at &lt;= #{q.endTime}
+            </if>
+            <if test="q.categoryName != null and q.categoryName != ''">
+                AND oi.category_name = #{q.categoryName}
+            </if>
+            <if test="q.itemStatus != null">
+                AND oi.item_status = #{q.itemStatus}
+            </if>
+            <if test="q.minAmount != null">
+                AND oi.line_amount &gt;= #{q.minAmount}
+            </if>
+            <if test="q.maxAmount != null">
+                AND oi.line_amount &lt;= #{q.maxAmount}
+            </if>
+            <if test="q.orderNo != null and q.orderNo != ''">
+                AND o.order_no = #{q.orderNo}
+            </if>
+            <if test="q.orderStatus != null">
+                AND o.order_status = #{q.orderStatus}
+            </if>
+            <if test="q.payChannel != null">
+                AND o.pay_channel = #{q.payChannel}
+            </if>
+            <if test="q.province != null and q.province != ''">
+                AND o.province = #{q.province}
+            </if>
+            <if test="q.customerName != null and q.customerName != ''">
+                AND c.customer_name LIKE CONCAT(#{q.customerName}, '%')
+            </if>
+            <if test="q.regionCode != null and q.regionCode != ''">
+                AND c.region_code = #{q.regionCode}
+            </if>
+            <if test="q.vipLevel != null">
+                AND c.vip_level = #{q.vipLevel}
+            </if>
+        </where>
+        ORDER BY oi.order_created_at DESC, oi.item_id DESC
+    </select>
+</mapper>

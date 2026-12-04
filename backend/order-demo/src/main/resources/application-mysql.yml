@@ -1,0 +1,13 @@
+# 标准 MySQL 8.0 兼容 Profile（启动加 --spring.profiles.active=mysql 即可无缝切换）
+app:
+  datasource:
+    primary:
+      jdbc-url: ${MYSQL_JDBC_URL:jdbc:mysql://127.0.0.1:3306/extream_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true&useSSL=false&allowPublicKeyRetrieval=true}
+      username: ${MYSQL_USERNAME:root}
+      password: ${MYSQL_PASSWORD:root}
+      connection-init-sql: SELECT 1
+    export:
+      jdbc-url: ${MYSQL_EXPORT_JDBC_URL:jdbc:mysql://127.0.0.1:3306/extream_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useCursorFetch=false&netTimeoutForStreamingResults=600&clobberStreamingResults=false&useSSL=false&allowPublicKeyRetrieval=true}
+      username: ${MYSQL_USERNAME:root}
+      password: ${MYSQL_PASSWORD:root}
+      connection-init-sql: SET SESSION net_write_timeout = 600

@@ -1,0 +1,69 @@
+server:
+  port: 8080
+  tomcat:
+    connection-timeout: 600000
+    threads:
+      max: 200
+
+spring:
+  application:
+    name: extream-order-demo
+  mvc:
+    async:
+      request-timeout: -1
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+# ==============================================================================
+# 双数据源物理隔离：
+#   1. primary: 在线分页 & COUNT 快查询池 (ob_query_timeout=30s)
+#   2. export:  专供千万级纯流式导出 (ob_query_timeout=1h, useCursorFetch=false)
+# ==============================================================================
+app:
+  datasource:
+    primary:
+      pool-name: ob-primary-oltp-pool
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      jdbc-url: ${OB_JDBC_URL:jdbc:mysql://127.0.0.1:2881/extream_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true&useSSL=false&allowPublicKeyRetrieval=true}
+      username: ${OB_USERNAME:root@test}
+      password: ${OB_PASSWORD:extream_pass}
+      minimum-idle: 4
+      maximum-pool-size: 20
+      connection-timeout: 15000
+      connection-init-sql: ${OB_PRIMARY_INIT_SQL:SET SESSION ob_query_timeout = 30000000}
+    export:
+      pool-name: ob-export-stream-pool
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      # 关键：useCursorFetch=false + netTimeoutForStreamingResults=600 确保配合 fetchSize=Integer.MIN_VALUE 走真行级TCP流
+      jdbc-url: ${OB_EXPORT_JDBC_URL:jdbc:mysql://127.0.0.1:2881/extream_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useCursorFetch=false&netTimeoutForStreamingResults=600&clobberStreamingResults=false&useSSL=false&allowPublicKeyRetrieval=true}
+      username: ${OB_USERNAME:root@test}
+      password: ${OB_PASSWORD:extream_pass}
+      minimum-idle: 1
+      maximum-pool-size: 6
+      connection-timeout: 15000
+      max-lifetime: 3600000
+      # 关键：OceanBase 4.3.5 默认 ob_query_timeout 仅 10 秒(10000000us)，必须为流式导出会话放宽至 1 小时
+      connection-init-sql: ${OB_EXPORT_INIT_SQL:SET SESSION ob_query_timeout = 3600000000, ob_trx_timeout = 3600000000, net_write_timeout = 600}
+
+# ==============================================================================
+# stream-engine 通用纯流式框架配置
+# ==============================================================================
+stream:
+  export:
+    max-concurrent: 4
+    xlsx-max-rows-per-sheet: 1000000
+    pdf-flush-batch-size: 100
+    pdf-warn-rows: 200000
+    # 默认 -1 不做硬截断以便千万级压测；生产环境可按需设置为具体行数上限
+    pdf-hard-max-rows: -1
+    pdf-font-path: ${PDF_FONT_PATH:}
+    ticket-ttl-seconds: 60
+    max-shallow-jump-page: 100
+    jdbc-fetch-size: -2147483648
+    executor-core-size: 4
+    executor-max-size: 8
+
+logging:
+  level:
+    com.extream: INFO

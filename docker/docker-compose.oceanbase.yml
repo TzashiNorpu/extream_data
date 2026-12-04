@@ -1,0 +1,31 @@
+# OceanBase CE 4.3.5 (MySQL 模式) 本地一键启动编排
+# 启动命令: docker compose -f docker/docker-compose.oceanbase.yml up -d
+# 默认 MySQL 端口: 2881, root@test 密码: extream_pass（按需调整 OB_MEMORY_LIMIT）
+services:
+  oceanbase:
+    image: oceanbase/oceanbase-ce:4.3.5.0-100000202024123117
+    container_name: extream-oceanbase-435
+    ports:
+      - "2881:2881"
+    environment:
+      MODE: normal
+      OB_CLUSTER_NAME: extream_ob
+      OB_TENANT_NAME: test
+      OB_SYS_PASSWORD: extream_sys_pass
+      OB_TENANT_PASSWORD: extream_pass
+      OB_MEMORY_LIMIT: 8G
+      OB_SYSTEM_MEMORY: 2G
+      OB_DATAFILE_SIZE: 20G
+      OB_LOG_DISK_SIZE: 16G
+    volumes:
+      - ob_data:/root/ob
+      - ../sql/schema-oceanbase-4.3.5.sql:/root/boot/init.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "obclient -h127.0.0.1 -P2881 -uroot@test -pextream_pass -e 'SELECT 1' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+volumes:
+  ob_data:
